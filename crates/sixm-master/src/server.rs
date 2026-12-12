@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::{Bytes, Incoming};
@@ -20,6 +20,8 @@ use crate::{client, join_address, split_address, Announce, AnnounceReply, Server
 
 /// Most bytes of an announcement.
 const MAX_ANNOUNCE_BODY: usize = 4096;
+/// Most time a name in an announcement may take to resolve.
+const MAX_LOOKUP_TIME: Duration = Duration::from_secs(5);
 
 type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
@@ -245,9 +247,13 @@ async fn announce(
             let Some((host, port)) = split_address(address, announcement.port) else {
                 return refuse(StatusCode::BAD_REQUEST, "address must be host:port");
             };
-            let resolved = tokio::net::lookup_host((host.as_str(), port)).await;
+            // The name is the announcer's to choose, and a resolver can take as
+            // long as it likes: a lookup that runs out has failed.
+            let lookup = tokio::net::lookup_host((host.as_str(), port));
+            let resolved = tokio::time::timeout(MAX_LOOKUP_TIME, lookup).await;
             let pin = resolved
                 .ok()
+                .flatten()
                 .and_then(|mut all| all.find(|a| a.ip().to_canonical() == owner));
             match pin {
                 Some(pin) => (host, port, Some(SocketAddr::new(owner, pin.port()))),
