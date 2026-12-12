@@ -786,9 +786,28 @@ impl Msg {
     }
 }
 
+/// A format character that shows nothing or changes how the text around it
+/// reads: soft hyphen, zero-width spaces and joiners, and the direction marks.
+fn is_format(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}'
+            | '\u{061C}'
+            | '\u{180E}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{206F}'
+            | '\u{FEFF}'
+    )
+}
+
 /// Trim and bound a player-supplied display name; empty when nothing usable is left.
 pub fn sanitize_name(name: &str) -> String {
-    let cleaned: String = name.chars().filter(|c| !c.is_control()).collect();
+    let cleaned: String = name
+        .chars()
+        .filter(|c| !c.is_control() && !is_format(*c))
+        .collect();
     cleaned
         .trim()
         .chars()
