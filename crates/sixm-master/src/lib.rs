@@ -101,9 +101,31 @@ pub struct ListedPlayer {
     pub ping: i32,
 }
 
-/// Text from a server, made safe to store and show: no control characters, bounded length.
+/// A format character that shows nothing or changes how the text around it
+/// reads: soft hyphen, zero-width spaces and joiners, and the direction marks.
+/// The same list as `sanitize_name` in the protocol crate, which this crate
+/// does not depend on.
+fn is_format(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00AD}'
+            | '\u{061C}'
+            | '\u{180E}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{206F}'
+            | '\u{FEFF}'
+    )
+}
+
+/// Text from a server, made safe to store and show: no control or format
+/// characters, bounded length.
 pub fn clean_text(text: &str, max: usize) -> String {
-    let cleaned: String = text.chars().filter(|c| !c.is_control()).collect();
+    let cleaned: String = text
+        .chars()
+        .filter(|c| !c.is_control() && !is_format(*c))
+        .collect();
     cleaned.trim().chars().take(max).collect()
 }
 
