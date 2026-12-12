@@ -86,9 +86,11 @@ Fields of `welcome`:
 
 ### Player names
 
-Names supplied by clients are sanitised: Unicode control characters (`U+0000`–`U+001F` and `U+007F`–`U+009F`) are
-removed, the result is trimmed, cut to `MAX_NAME_LENGTH` characters, and trimmed at the end again. The server
-refuses a `hello` whose name is empty after sanitising.
+Names supplied by clients are sanitised: Unicode control characters (`U+0000`–`U+001F` and `U+007F`–`U+009F`) and
+format characters that show nothing or change how text reads (`U+00AD`, `U+061C`, `U+180E`, `U+200B`–`U+200F`,
+`U+202A`–`U+202E`, `U+2060`–`U+2064`, `U+2066`–`U+206F`, `U+FEFF`) are removed, the result is trimmed, cut to
+`MAX_NAME_LENGTH` characters, and trimmed at the end again. The server refuses a `hello` whose name is empty after
+sanitising.
 
 ### Handshake
 
