@@ -28,6 +28,9 @@ use crate::Json;
 
 /// Deepest table / array nesting the bridge accepts.
 pub const MAX_DEPTH: usize = 64;
+/// Most entries reserved for a table before it is read. The raw length is only
+/// a border, which a sparse table can put in the billions.
+const MAX_RESERVE: usize = 64;
 
 /// Converts a Lua value to JSON using the runtime's rules (see the module docs
 /// of the crate): sequence → array, other table → object, functions, userdata
@@ -95,7 +98,7 @@ fn table_to_json(
     }
     path.push(identity);
 
-    let mut entries: Vec<(Key, Json)> = Vec::with_capacity(table.raw_len());
+    let mut entries: Vec<(Key, Json)> = Vec::with_capacity(table.raw_len().min(MAX_RESERVE));
     let mut sequence = true;
     for pair in table.pairs::<Value, Value>() {
         let (key, value) = pair.map_err(|err| err.to_string())?;
